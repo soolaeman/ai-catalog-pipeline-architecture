@@ -1,0 +1,39 @@
+# Sanitized GitHub Actions Workflow — Scheduled Catalog Sync
+# Replace secrets and scripts with your own ingestion implementation.
+name: Scheduled Catalog Pipeline
+
+on:
+  schedule:
+    - cron: "0 */4 * * *" # Every 4 hours
+  workflow_dispatch:
+
+concurrency:
+  group: catalog-sync
+  cancel-in-progress: false
+
+jobs:
+  ingest-and-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run ingestion + AI vision normalization
+        env:
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: python scripts/run_pipeline.py --preserve-sold --preserve-redirects
+
+      - name: Run SOLD radar check (batch 400)
+        run: python scripts/sold_radar.py --batch-size 400 --queue-reposts

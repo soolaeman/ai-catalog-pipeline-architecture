@@ -40,6 +40,8 @@ flowchart LR
 
 ## Repository Contents
 
+- [`examples/dedup_and_normalize.py`](examples/dedup_and_normalize.py) — Runnable Python price-normalizer (handles `2,5jt`, `750k`, thousand separators) & perceptual-hash repost detector
+- [`.github/workflows/catalog-sync.example.yml`](.github/workflows/catalog-sync.example.yml) — Sanitized scheduled GitHub Actions pipeline template
 - [`schema/catalog_sample.sql`](schema/catalog_sample.sql) — Sanitized relational schema for catalog items, image fingerprints, and real-time status overrides
 - [`architecture/pipeline-spec.yaml`](architecture/pipeline-spec.yaml) — Declarative pipeline stage specification & guardrails
 

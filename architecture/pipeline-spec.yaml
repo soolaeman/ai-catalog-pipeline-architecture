@@ -1,0 +1,36 @@
+# Sanitized Pipeline Specification — AI Catalog Automation
+pipeline:
+  name: automated-catalog-ingestion
+  schedule_cron: "0 */4 * * *"
+  principles:
+    - "AI finds the pattern; deterministic code executes the pattern."
+    - "Never overwrite verified SOLD records or legacy SEO URL redirects."
+
+stages:
+  - id: ingest
+    description: Pull new inventory messages & media from configured supplier feeds.
+    idempotency: message_id + channel_hash
+
+  - id: normalize_with_ai
+    description: Classify into standardized taxonomy (58 categories) and extract specs/dimensions.
+    validation:
+      - reject_non_product_posts
+      - normalize_currency_separators
+      - require_category_from_allowlist
+
+  - id: media_pipeline
+    description: Convert images to WebP, apply watermark, generate perceptual hash, upload to Cloudflare R2.
+    deduplication:
+      strategy: perceptual_hash_hamming_distance
+      on_duplicate: route_to_repost_review_queue
+
+  - id: publish_and_sync
+    description: Upsert clean catalog state and sync real-time availability overrides in Cloudflare D1.
+    protections:
+      preserve_sold_records: true
+      preserve_url_redirects: true
+
+  - id: sold_radar
+    description: Periodically inspect active listings for sold signals (edited captions, deleted posts, sold replies).
+    batch_size: 400
+    human_review_for_reposts: true
